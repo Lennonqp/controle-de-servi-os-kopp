@@ -1,10 +1,10 @@
-import {
+import { protegido,
   carregar, alterar, gerarHash, conferirSenha, criarCookie, COOKIE_SAIR,
   lerSessao, json, erro, corpo, texto, configPublica,
 } from './_lib.js';
 import crypto from 'node:crypto';
 
-export async function GET(req) {
+export const GET = protegido(async function get(req) {
   const banco = await carregar();
   if (!banco) return json({ configurado: false });
   const sessao = lerSessao(req, banco.config);
@@ -13,9 +13,9 @@ export async function GET(req) {
     sessao,
     config: configPublica(banco.config),
   });
-}
+});
 
-export async function POST(req) {
+export const POST = protegido(async function post(req) {
   const b = await corpo(req);
 
   if (b.acao === 'sair') {
@@ -64,4 +64,4 @@ export async function POST(req) {
   }
 
   return erro('Ação inválida.');
-}
+});

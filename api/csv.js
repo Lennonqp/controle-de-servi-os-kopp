@@ -1,4 +1,4 @@
-import { carregar, lerSessao, erro } from './_lib.js';
+import { protegido, carregar, lerSessao, erro } from './_lib.js';
 
 const CABECALHO = ['PROJETO', 'DATA EXEC.', 'EQUIPAMENTO', 'LOCALIZAÇÃO', 'SERVIÇO', 'RESPONSÁVEL', 'ESTATUS', 'OBS:'];
 
@@ -13,7 +13,7 @@ function dataBR(iso) {
   return `${d}/${m}/${a}`;
 }
 
-export async function GET(req) {
+export const GET = protegido(async function get(req) {
   const banco = await carregar();
   const sessao = banco && lerSessao(req, banco.config);
   if (!sessao || sessao.perfil !== 'admin') return erro('Acesso restrito ao administrador.', 401);
@@ -52,4 +52,4 @@ export async function GET(req) {
       'cache-control': 'no-store',
     },
   });
-}
+});

@@ -7,8 +7,25 @@ export const STATUS = ['PENDENTE', 'OK', 'NÃO FEITO'];
 
 // ---------- banco (um JSON só no Blob privado, com controle de concorrência por ETag) ----------
 
+// O ideal é um Blob privado, mas se o store foi criado como público o site funciona do mesmo jeito
+let acesso = process.env.BLOB_ACESSO === 'public' ? 'public' : 'private';
+
+function erroDeAcesso(e) {
+  return /access|public|private/i.test(String(e && e.message)) && !/token/i.test(String(e && e.message));
+}
+
+async function comAcesso(fn) {
+  try {
+    return await fn(acesso);
+  } catch (e) {
+    if (!erroDeAcesso(e)) throw e;
+    acesso = acesso === 'private' ? 'public' : 'private';
+    return await fn(acesso);
+  }
+}
+
 async function lerBanco() {
-  const r = await get(ARQUIVO, { access: 'private', useCache: false });
+  const r = await comAcesso((access) => get(ARQUIVO, { access, useCache: false }));
   if (!r || r.statusCode !== 200) return { banco: null, etag: null };
   const texto = await new Response(r.stream).text();
   return { banco: JSON.parse(texto), etag: r.blob.etag };
@@ -16,7 +33,6 @@ async function lerBanco() {
 
 async function gravarBanco(banco, etag) {
   const opcoes = {
-    access: 'private',
     contentType: 'application/json',
     addRandomSuffix: false,
     cacheControlMaxAge: 60,
@@ -25,7 +41,7 @@ async function gravarBanco(banco, etag) {
     opcoes.allowOverwrite = true;
     opcoes.ifMatch = etag;
   }
-  await put(ARQUIVO, JSON.stringify(banco), opcoes);
+  await comAcesso((access) => put(ARQUIVO, JSON.stringify(banco), { ...opcoes, access }));
 }
 
 export async function carregar() {
@@ -51,6 +67,25 @@ export async function alterar(fn) {
     }
   }
   return { erro: 'O sistema está ocupado, tente de novo em instantes.', status: 503 };
+}
+
+// Envolve cada rota: qualquer falha volta como JSON com uma mensagem que dá para entender
+export function protegido(fn) {
+  return async (req) => {
+    try {
+      return await fn(req);
+    } catch (e) {
+      console.error(e);
+      const msg = String((e && e.message) || e);
+      let texto = 'Erro no servidor: ' + msg;
+      if (/BLOB_READ_WRITE_TOKEN|No token found|token/i.test(msg)) {
+        texto = 'O armazenamento (Blob) não está conectado ao projeto. Na Vercel, vá em Storage, crie um Blob, conecte a este projeto e faça um Redeploy.';
+      } else if (/store.*(not found|suspended)/i.test(msg)) {
+        texto = 'O Blob conectado ao projeto não foi encontrado ou está suspenso. Confira em Storage na Vercel.';
+      }
+      return json({ erro: texto }, 500);
+    }
+  };
 }
 
 // ---------- senhas e sessão ----------

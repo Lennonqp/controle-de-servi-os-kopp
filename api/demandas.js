@@ -1,4 +1,4 @@
-import {
+import { protegido,
   carregar, alterar, lerSessao, json, erro, corpo, texto, dataValida, hojeBR, novoId, STATUS,
 } from './_lib.js';
 
@@ -29,13 +29,13 @@ function montarDemanda(d, quem) {
   };
 }
 
-export async function GET(req) {
+export const GET = protegido(async function get(req) {
   const { banco, sessao } = await autenticar(req);
   if (!sessao) return erro('Faça login de novo.', 401);
   return json({ demandas: banco.demandas, hoje: hojeBR() });
-}
+});
 
-export async function POST(req) {
+export const POST = protegido(async function post(req) {
   const { sessao } = await autenticar(req);
   if (!sessao) return erro('Faça login de novo.', 401);
   const b = await corpo(req);
@@ -56,9 +56,9 @@ export async function POST(req) {
   const r = await alterar((banco) => ({ banco: { ...banco, demandas: [...banco.demandas, ...novas] } }));
   if (r.erro) return erro(r.erro, r.status);
   return json({ ok: true, criadas: novas.length, demandas: novas });
-}
+});
 
-export async function PATCH(req) {
+export const PATCH = protegido(async function patch(req) {
   const { sessao } = await autenticar(req);
   if (!sessao) return erro('Faça login de novo.', 401);
   const b = await corpo(req);
@@ -93,9 +93,9 @@ export async function PATCH(req) {
   });
   if (r.erro) return erro(r.erro, r.status);
   return json({ ok: true, demanda: atualizada });
-}
+});
 
-export async function DELETE(req) {
+export const DELETE = protegido(async function excluir(req) {
   const { sessao } = await autenticar(req);
   if (!sessao || sessao.perfil !== 'admin') return erro('Acesso restrito ao administrador.', 401);
   const id = new URL(req.url).searchParams.get('id');
@@ -106,4 +106,4 @@ export async function DELETE(req) {
   });
   if (r.erro) return erro(r.erro, r.status);
   return json({ ok: true });
-}
+});

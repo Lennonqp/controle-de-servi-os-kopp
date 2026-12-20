@@ -170,8 +170,30 @@ function diasAberto(d) {
 
 // ---------------- início e login ----------------
 
+function telaErro(mensagem) {
+  $('#app').innerHTML = `
+    <div class="login caixa">
+      <h1>Não foi possível carregar</h1>
+      <p>${esc(mensagem)}</p>
+      <button class="botao" id="tentar" style="width:100%;margin-top:8px">Tentar de novo</button>
+    </div>`;
+  $('#tentar').onclick = () => { $('#app').innerHTML = '<p class="vazio">Carregando...</p>'; iniciar(); };
+}
+
 async function iniciar() {
-  const s = await fetch('/api/sessao').then((r) => r.json());
+  try {
+    await iniciarSemTratar();
+  } catch (err) {
+    telaErro(err.message || 'Erro desconhecido.');
+  }
+}
+
+async function iniciarSemTratar() {
+  const resposta = await fetch('/api/sessao', { cache: 'no-store' });
+  const s = await resposta.json().catch(() => null);
+  if (!resposta.ok || !s) {
+    throw new Error((s && s.erro) || `O servidor respondeu com erro ${resposta.status}. Confira se a pasta api foi publicada e se o Blob está conectado ao projeto.`);
+  }
   estado.config = s.config || null;
   estado.sessao = s.sessao || null;
   $('#btnSair').classList.toggle('oculto', !estado.sessao);

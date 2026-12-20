@@ -1,4 +1,4 @@
-import { carregar, alterar, gerarHash, lerSessao, criarCookie, json, erro, corpo, texto, configPublica } from './_lib.js';
+import { protegido, carregar, alterar, gerarHash, lerSessao, criarCookie, json, erro, corpo, texto, configPublica } from './_lib.js';
 
 function lista(v, max) {
   if (!Array.isArray(v)) return [];
@@ -6,7 +6,7 @@ function lista(v, max) {
   return [...new Set(itens)].slice(0, 200);
 }
 
-export async function POST(req) {
+export const POST = protegido(async function post(req) {
   const banco = await carregar();
   const sessao = banco && lerSessao(req, banco.config);
   if (!sessao || sessao.perfil !== 'admin') return erro('Acesso restrito ao administrador.', 401);
@@ -32,4 +32,4 @@ export async function POST(req) {
   if (r.erro) return erro(r.erro, r.status);
   const cabecalhos = b.senhaAdmin ? { 'set-cookie': criarCookie(r.config, 'admin', 'Administrador') } : {};
   return json({ ok: true, config: configPublica(r.config) }, 200, cabecalhos);
-}
+});
