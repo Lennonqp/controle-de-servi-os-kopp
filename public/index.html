@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demandas Radar</title>
+<meta name="theme-color" content="#14213d">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icone-192.png">
+<style>
+  :root {
+    --azul: #14213d; --azul2: #1f3363; --ambar: #f5a524; --fundo: #f3f4f7; --card: #fff;
+    --texto: #1b1f29; --suave: #646b7b; --borda: #dfe2e8;
+    --ok: #1f8a4c; --okf: #e3f4ea; --nao: #c2372f; --naof: #fbe7e5; --pend: #9a6200; --pendf: #fff3d6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fundo); color: var(--texto);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .oculto { display: none !important; }
+
+  header { background: var(--azul); color: #fff; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top));
+    display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 5; }
+  header .marca { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: .2px; }
+  header .marca span.ponto { width: 10px; height: 10px; border-radius: 50%; background: var(--ambar); box-shadow: 0 0 0 3px rgba(245,165,36,.3); }
+  header .quem { margin-left: auto; font-size: 13px; opacity: .85; text-align: right; }
+  header button { background: transparent; border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 16px; padding-bottom: 90px; }
+  h1 { font-size: 20px; margin: 4px 0 14px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+
+  .botao { border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 600; cursor: pointer;
+    background: var(--azul); color: #fff; display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
+  .botao.secundario { background: #fff; color: var(--azul); border: 1px solid var(--borda); }
+  .botao.ambar { background: var(--ambar); color: #241a00; }
+  .botao.verde { background: var(--ok); }
+  .botao.vermelho { background: var(--nao); }
+  .botao.pequeno { padding: 7px 10px; font-size: 13px; border-radius: 8px; }
+  .botao:disabled { opacity: .55; cursor: default; }
+
+  .caixa { background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 16px; }
+  .login { max-width: 400px; margin: 7vh auto 0; }
+  .abas { display: flex; background: #e8eaf0; border-radius: 10px; padding: 4px; margin-bottom: 16px; }
+  .abas button { flex: 1; border: 0; background: transparent; padding: 8px; border-radius: 8px; cursor: pointer; font-weight: 600; color: var(--suave); }
+  .abas button.ativa { background: #fff; color: var(--azul); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--suave); margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; padding: 10px 11px; border: 1px solid var(--borda); border-radius: 9px; background: #fff; }
+  textarea { min-height: 70px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--ambar); outline-offset: 0; border-color: var(--ambar); }
+  .linha { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+  .msg { margin-top: 10px; font-size: 14px; color: var(--nao); min-height: 1em; }
+  .dica { font-size: 13px; color: var(--suave); margin: 8px 0 0; }
+
+  .resumo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  .resumo .num { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 10px 12px; cursor: pointer; text-align: left; }
+  .resumo .num b { display: block; font-size: 22px; }
+  .resumo .num small { color: var(--suave); }
+  .resumo .num.ativo { outline: 2px solid var(--ambar); }
+
+  .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .filtros { display: grid; gap: 8px; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; margin-bottom: 12px; }
+  .filtros input, .filtros select { padding: 8px 10px; }
+
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; }
+  th { background: #8db3e2; color: #111; text-align: left; font-size: 12px; padding: 8px; white-space: nowrap; }
+  td { padding: 8px; border-top: 1px solid var(--borda); font-size: 13.5px; vertical-align: top; }
+  tr.clicavel { cursor: pointer; }
+  tr.clicavel:hover td { background: #fafbfd; }
+
+  .selo { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+  .selo.OK { background: var(--okf); color: var(--ok); }
+  .selo.NAO { background: var(--naof); color: var(--nao); }
+  .selo.PENDENTE { background: var(--pendf); color: var(--pend); }
+  .dias { font-size: 12px; color: var(--suave); }
+  .dias.alerta { color: var(--nao); font-weight: 700; }
+
+  .cards { display: grid; gap: 10px; }
+  .card { background: #fff; border: 1px solid var(--borda); border-radius: 14px; padding: 14px; }
+  .card .topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .card .equip { font-weight: 700; font-size: 15px; }
+  .card .serv { font-size: 15.5px; margin: 6px 0; }
+  .card .info { font-size: 13px; color: var(--suave); }
+  .card .info a { color: var(--azul2); }
+  .card .botoes { display: flex; gap: 8px; margin-top: 12px; }
+  .card .botoes .botao { flex: 1; }
+  .vazio { text-align: center; color: var(--suave); padding: 30px 10px; }
+
+  .flutuante { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); border-radius: 99px; padding: 14px 18px; box-shadow: 0 6px 18px rgba(0,0,0,.2); z-index: 4; }
+
+  dialog { border: 0; border-radius: 16px; padding: 0; width: min(560px, calc(100% - 20px)); max-height: calc(100% - 30px); }
+  dialog::backdrop { background: rgba(10,15,30,.5); }
+  dialog .conteudo { padding: 18px; }
+  dialog .rodape { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 18px; border-top: 1px solid var(--borda); background: #fafbfc; position: sticky; bottom: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips label { margin: 0; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--borda); border-radius: 99px; padding: 6px 10px; color: var(--texto); font-weight: 500; cursor: pointer; background: #fff; }
+  .chips input { width: auto; margin: 0; }
+  .chips label:has(input:checked) { background: var(--azul); color: #fff; border-color: var(--azul); }
+  .escolha { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .escolha button { border: 1px solid var(--borda); background: #fff; border-radius: 9px; padding: 9px 4px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .escolha button.sel-OK { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .escolha button.sel-NAO { background: var(--nao); color: #fff; border-color: var(--nao); }
+  .escolha button.sel-PENDENTE { background: var(--ambar); color: #241a00; border-color: var(--ambar); }
+  .historico { font-size: 12px; color: var(--suave); margin-top: 10px; }
+
+  .aviso { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 50; font-size: 14px; max-width: 90%; }
+
+  @media (max-width: 820px) {
+    .filtros { grid-template-columns: 1fr 1fr; }
+    .filtros .busca { grid-column: 1 / -1; }
+    .resumo { grid-template-columns: repeat(2, 1fr); }
+    .tabela-admin { display: none; }
+  }
+  @media (min-width: 821px) { .cards-admin { display: none; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="marca"><span class="ponto"></span>Demandas Radar</div>
+  <div class="quem" id="quem"></div>
+  <button id="btnSair" class="oculto">Sair</button>
+</header>
+
+<main id="app"><p class="vazio">Carregando...</p></main>
+
+<!-- janela da demanda (equipe marca feito / não feito; admin cria e edita) -->
+<dialog id="janela">
+  <form method="dialog" id="formJanela">
+    <div class="conteudo">
+      <h2 id="janelaTitulo"></h2>
+      <div id="janelaCampos"></div>
+      <div class="msg" id="janelaMsg"></div>
+    </div>
+    <div class="rodape" id="janelaRodape"></div>
+  </form>
+</dialog>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const estado = { sessao: null, config: null, demandas: [], hoje: '', filtro: { status: 'PENDENTE', busca: '', projeto: '', de: '', ate: '' }, abaEquipe: 'PENDENTE' };
+
+async function api(caminho, opcoes = {}) {
+  const r = await fetch(caminho, { headers: { 'content-type': 'application/json' }, ...opcoes });
+  const dados = await r.json().catch(() => ({}));
+  if (r.status === 401 && caminho !== '/api/sessao') { await iniciar(); throw new Error(dados.erro || 'Sessão expirada.'); }
+  if (!r.ok) throw new Error(dados.erro || 'Algo deu errado. Tente de novo.');
+  return dados;
+}
+
+function aviso(texto) {
+  const d = document.createElement('div');
+  d.className = 'aviso'; d.textContent = texto;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2600);
+}
+
+function dataBR(iso) { if (!iso) return ''; const [a, m, d] = iso.slice(0, 10).split('-'); return `${d}/${m}/${a}`; }
+function diasEntre(inicio, fim) { return Math.max(0, Math.round((new Date(fim + 'T12:00:00') - new Date(inicio.slice(0, 10) + 'T12:00:00')) / 86400000)); }
+function selo(status) { const c = status === 'NÃO FEITO' ? 'NAO' : status; return `<span class="selo ${c}">${esc(status)}</span>`; }
+function mapa(local) { return local ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(local)}" target="_blank" rel="noopener">${esc(local)}</a>` : ''; }
+function diasAberto(d) {
+  if (d.status === 'OK') return '';
+  const n = diasEntre(d.criadoEm, estado.hoje);
+  return `<span class="dias ${n >= 30 ? 'alerta' : ''}">${n} ${n === 1 ? 'dia' : 'dias'} em aberto</span>`;
+}
+
+// ---------------- início e login ----------------
+
+async function iniciar() {
+  const s = await fetch('/api/sessao').then((r) => r.json());
+  estado.config = s.config || null;
+  estado.sessao = s.sessao || null;
+  $('#btnSair').classList.toggle('oculto', !estado.sessao);
+  $('#quem').innerHTML = estado.sessao ? `${esc(estado.sessao.nome)}<br><small>${estado.sessao.perfil === 'admin' ? 'Administrador' : 'Equipe'}</small>` : '';
+  if (!s.configurado) return telaConfigurar();
+  if (!estado.sessao) return telaLogin();
+  await carregarDemandas();
+  estado.sessao.perfil === 'admin' ? telaAdmin() : telaEquipe();
+}
+
+function telaConfigurar() {
+  $('#app').innerHTML = `
+    <div class="login caixa">
+      <h1>Primeiro acesso</h1>
+      <p class="dica">Crie a senha do administrador. Só quem tiver essa senha vai poder lançar demandas, ver tudo e baixar a planilha.</p>
+      <form id="f">
+        <label>Senha do administrador</label>
+        <input type="password" name="senha" minlength="6" required autocomplete="new-password">
+        <label>Repita a senha</label>
+        <input type="password" name="senha2" minlength="6" required autocomplete="new-password">
+        <div class="msg" id="msg"></div>
+        <button class="botao" style="width:100%;margin-top:8px">Criar e entrar</button>
+      </form>
+    </div>`;
+  $('#f').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    if (f.get('senha') !== f.get('senha2')) return ($('#msg').textContent = 'As senhas não são iguais.');
+    try { await api('/api/sessao', { method: 'POST', body: JSON.stringify({ acao: 'configurar', senha: f.get('senha') }) }); iniciar(); }
+    catch (err) { $('#msg').textContent = err.message; }
+  };
+}
+
+function telaLogin(perfil = 'equipe') {
+  const membros = estado.config?.membros || [];
+  $('#app').innerHTML = `
+    <div class="login caixa">
+      <div class="abas">
+        <button data-p="equipe" class="${perfil === 'equipe' ? 'ativa' : ''}">Equipe</button>
+        <button data-p="admin" class="${perfil === 'admin' ? 'ativa' : ''}">Administrador</button>
+      </div>
+      <form id="f">
+        ${perfil === 'equipe' ? `
+          <label>Seu nome</label>
+          <select name="nome" required>
+            <option value="">Escolha...</option>
+            ${membros.map((m) => `<option ${localStorageSeguro('ultimoNome') === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+          </select>
+          ${membros.length ? '' : '<p class="dica">O administrador ainda não cadastrou a equipe.</p>'}
+          <label>Senha da equipe</label>` : '<label>Senha do administrador</label>'}
+        <input type="password" name="senha" required autocomplete="current-password">
+        <div class="msg" id="msg"></div>
+        <button class="botao" style="width:100%;margin-top:8px">Entrar</button>
+      </form>
+    </div>`;
+  document.querySelectorAll('.abas button').forEach((b) => (b.onclick = () => telaLogin(b.dataset.p)));
+  $('#f').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const botao = e.target.querySelector('button.botao'); botao.disabled = true;
+    try {
+      await api('/api/sessao', { method: 'POST', body: JSON.stringify({ acao: 'entrar', perfil, nome: f.get('nome'), senha: f.get('senha') }) });
+      if (perfil === 'equipe') localStorageSeguro('ultimoNome', f.get('nome'));
+      iniciar();
+    } catch (err) { $('#msg').textContent = err.message; botao.disabled = false; }
+  };
+}
+
+function localStorageSeguro(chave, valor) {
+  try { if (valor === undefined) return localStorage.getItem(chave); localStorage.setItem(chave, valor); } catch { return null; }
+}
+
+$('#btnSair').onclick = async () => { await fetch('/api/sessao', { method: 'POST', body: JSON.stringify({ acao: 'sair' }), headers: { 'content-type': 'application/json' } }); iniciar(); };
+
+async function carregarDemandas() {
+  const d = await api('/api/demandas');
+  estado.demandas = d.demandas; estado.hoje = d.hoje;
+}
+
+// ---------------- equipe ----------------
+
+function telaEquipe() {
+  const aba = estado.abaEquipe;
+  const lista = estado.demandas
+    .filter((d) => (aba === 'PENDENTE' ? d.status !== 'OK' : d.status === 'OK'))
+    .sort((a, b) => aba === 'PENDENTE' ? a.criadoEm.localeCompare(b.criadoEm) : (b.dataExec || '').localeCompare(a.dataExec || ''))
+    .slice(0, aba === 'PENDENTE' ? 500 : 60);
+  const pendentes = estado.demandas.filter((d) => d.status !== 'OK').length;
+
+  $('#app').innerHTML = `
+    <div class="abas">
+      <button data-a="PENDENTE" class="${aba === 'PENDENTE' ? 'ativa' : ''}">A fazer (${pendentes})</button>
+      <button data-a="OK" class="${aba === 'OK' ? 'ativa' : ''}">Feitos</button>
+    </div>
+    <input id="busca" placeholder="Buscar equipamento, cidade, serviço..." style="margin-bottom:12px" value="${esc(estado.buscaEquipe || '')}">
+    <div class="cards" id="lista"></div>
+    <button class="botao ambar flutuante" id="extra">+ Lançar serviço</button>`;
+
+  const desenhar = () => {
+    const q = (estado.buscaEquipe || '').toLowerCase();
+    const itens = lista.filter((d) => !q || `${d.projeto} ${d.equipamento} ${d.localizacao} ${d.servico} ${d.responsavel}`.toLowerCase().includes(q));
+    $('#lista').innerHTML = itens.length ? itens.map(cardEquipe).join('') : `<p class="vazio">${aba === 'PENDENTE' ? 'Nenhuma demanda em aberto. 👍' : 'Nada lançado ainda.'}</p>`;
+    $('#lista').querySelectorAll('[data-acao]').forEach((b) => (b.onclick = () => abrirMarcar(b.dataset.id, b.dataset.acao)));
+  };
+  desenhar();
+  $('#busca').oninput = (e) => { estado.buscaEquipe = e.target.value; desenhar(); };
+  document.querySelectorAll('.abas button').forEach((b) => (b.onclick = () => { estado.abaEquipe = b.dataset.a; telaEquipe(); }));
+  $('#extra').onclick = () => abrirMarcar(null, 'OK');
+}
+
+function cardEquipe(d) {
+  const feito = d.status === 'OK';
+  return `
+    <div class="card">
+      <div class="topo"><span class="equip">${esc(d.equipamento || 'Sem equipamento')}</span>${selo(d.status)}</div>
+      <div class="info">${esc(d.projeto)}${d.projeto && d.localizacao ? ' · ' : ''}${mapa(d.localizacao)}</div>
+      <div class="serv">${esc(d.servico)}</div>
+      <div class="info">
+        ${d.responsavel ? `Responsável: ${esc(d.responsavel)}<br>` : ''}
+        ${d.obs ? `Obs.: ${esc(d.obs)}<br>` : ''}
+        ${feito ? `Feito em ${dataBR(d.dataExec)} · lançado por ${esc(d.atualizadoPor)}` : diasAberto(d)}
+      </div>
+      <div class="botoes">
+        ${feito
+          ? `<button class="botao secundario pequeno" data-acao="editar" data-id="${d.id}">Corrigir</button>`
+          : `<button class="botao vermelho" data-acao="NÃO FEITO" data-id="${d.id}">Não feito</button>
+             <button class="botao verde" data-acao="OK" data-id="${d.id}">Feito</button>`}
+      </div>
+    </div>`;
+}
+
+function chipsMembros(selecionados) {
+  const membros = estado.config.membros || [];
+  const lista = selecionados.split('/').map((s) => s.trim()).filter(Boolean);
+  const outros = lista.filter((n) => !membros.some((m) => m.toUpperCase() === n.toUpperCase()));
+  return `<div class="chips">${membros.map((m) => `<label><input type="checkbox" name="resp" value="${esc(m)}" ${lista.some((n) => n.toUpperCase() === m.toUpperCase()) ? 'checked' : ''}>${esc(m)}</label>`).join('')}</div>
+    <input name="respOutros" value="${esc(outros.join(' / '))}" placeholder="${membros.length ? 'Outros nomes (separe com /)' : 'Nomes (separe com /)'}" style="margin-top:6px">`;
+}
+function responsavelDe(f) {
+  const outros = String(f.get('respOutros') || '').split('/').map((s) => s.trim()).filter(Boolean);
+  return [...f.getAll('resp'), ...outros].join(' / ');
+}
+
+function abrirMarcar(id, acao) {
+  const d = id ? estado.demandas.find((x) => x.id === id) : null;
+  const novo = !d;
+  const status = acao === 'editar' ? d.status : acao;
+  const resp = d?.responsavel || estado.sessao.nome;
+
+  abrirJanela({
+    titulo: novo ? 'Lançar serviço feito' : (status === 'OK' ? 'Marcar como feito' : status === 'NÃO FEITO' ? 'Não foi possível fazer' : 'Corrigir lançamento'),
+    campos: `
+      ${novo ? `
+        <p class="dica" style="margin-top:0">Use para serviços que não estavam na lista de demandas.</p>
+        <label>Projeto</label><input name="projeto" list="listaProjetos" maxlength="80">
+        <div class="linha">
+          <div><label>Equipamento</label><input name="equipamento" maxlength="60" placeholder="Ex.: PRB24100072PC1"></div>
+          <div><label>Data</label><input type="date" name="dataExec" value="${estado.hoje}" max="${estado.hoje}"></div>
+        </div>
+        <label>Localização</label><input name="localizacao" maxlength="200" placeholder="Ex.: BR 272 KM 434,290 - GOIOERÊ - PR">
+        <label>Serviço feito</label><textarea name="servico" maxlength="500" required></textarea>
+      ` : `
+        <div class="card" style="margin-bottom:6px"><b>${esc(d.equipamento)}</b> · ${esc(d.localizacao)}<div class="serv">${esc(d.servico)}</div></div>
+        ${acao === 'editar' ? `<label>Situação</label><div class="escolha" id="escolha">${['OK', 'NÃO FEITO', 'PENDENTE'].map((s) => `<button type="button" data-s="${s}">${s === 'OK' ? 'FEITO' : s}</button>`).join('')}</div>` : ''}
+        <div id="blocoData"><label>Data em que foi feito</label><input type="date" name="dataExec" value="${d.dataExec || estado.hoje}" max="${estado.hoje}"></div>
+      `}
+      <label>Quem fez</label>${chipsMembros(resp)}
+      <label id="rotuloObs">${status === 'NÃO FEITO' ? 'Por que não foi feito?' : 'Observação (opcional)'}</label>
+      <textarea name="obs" maxlength="500">${esc(d?.obs || '')}</textarea>
+      <datalist id="listaProjetos">${(estado.config.projetos || []).map((p) => `<option value="${esc(p)}">`).join('')}</datalist>`,
+    botoes: `<button type="button" class="botao secundario" data-fechar>Cancelar</button><button class="botao ${status === 'NÃO FEITO' ? 'vermelho' : 'verde'}" id="salvar">Salvar</button>`,
+    aoAbrir: () => {
+      let atual = status;
+      const ajustar = () => {
+        document.querySelectorAll('#escolha button').forEach((b) => (b.className = b.dataset.s === atual ? `sel-${atual === 'NÃO FEITO' ? 'NAO' : atual}` : ''));
+        const bloco = $('#blocoData'); if (bloco) bloco.classList.toggle('oculto', atual !== 'OK');
+        $('#rotuloObs').textContent = atual === 'NÃO FEITO' ? 'Por que não foi feito?' : 'Observação (opcional)';
+      };
+      document.querySelectorAll('#escolha button').forEach((b) => (b.onclick = () => { atual = b.dataset.s; ajustar(); }));
+      ajustar();
+      return () => atual;
+    },
+    aoSalvar: async (f, pegarStatus) => {
+      const responsavel = responsavelDe(f);
+      const st = pegarStatus();
+      const dados = { status: st, dataExec: st === 'OK' ? f.get('dataExec') : '', responsavel, obs: f.get('obs') };
+      if (st === 'NÃO FEITO' && !dados.obs.trim()) throw new Error('Explique por que não foi feito.');
+      if (novo) {
+        Object.assign(dados, { projeto: f.get('projeto'), equipamento: f.get('equipamento'), localizacao: f.get('localizacao'), servico: f.get('servico') });
+        await api('/api/demandas', { method: 'POST', body: JSON.stringify(dados) });
+      } else {
+        await api('/api/demandas', { method: 'PATCH', body: JSON.stringify({ id: d.id, ...dados }) });
+      }
+      aviso('Salvo!');
+    },
+  });
+}
+
+// ---------------- administrador ----------------
+
+function filtrarAdmin() {
+  const f = estado.filtro; const q = f.busca.toLowerCase();
+  return estado.demandas.filter((d) => {
+    const ref = d.dataExec || d.criadoEm.slice(0, 10);
+    if (f.status && d.status !== f.status) return false;
+    if (f.projeto && d.projeto !== f.projeto) return false;
+    if (f.de && ref < f.de) return false;
+    if (f.ate && ref > f.ate) return false;
+    if (q && !`${d.projeto} ${d.equipamento} ${d.localizacao} ${d.servico} ${d.responsavel} ${d.obs}`.toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a, b) => a.status === 'PENDENTE' && b.status === 'PENDENTE'
+    ? a.criadoEm.localeCompare(b.criadoEm)
+    : (b.dataExec || b.criadoEm).localeCompare(a.dataExec || a.criadoEm));
+}
+
+function telaAdmin() {
+  const f = estado.filtro;
+  const conta = (s) => estado.demandas.filter((d) => d.status === s).length;
+  const projetos = [...new Set([...(estado.config.projetos || []), ...estado.demandas.map((d) => d.projeto).filter(Boolean)])].sort();
+
+  $('#app').innerHTML = `
+    <div class="resumo">
+      ${[['PENDENTE', 'Pendentes'], ['OK', 'Feitas'], ['NÃO FEITO', 'Não feitas'], ['', 'Todas']].map(([s, n]) =>
+        `<button class="num ${f.status === s ? 'ativo' : ''}" data-s="${s}"><b>${s ? conta(s) : estado.demandas.length}</b><small>${n}</small></button>`).join('')}
+    </div>
+    <div class="acoes">
+      <button class="botao ambar" id="nova">+ Nova demanda</button>
+      <button class="botao secundario" id="baixar">⬇ Baixar planilha (CSV)</button>
+      <button class="botao secundario" id="mes">Feitas neste mês</button>
+      <button class="botao secundario" id="importar">Importar CSV</button>
+      <button class="botao secundario" id="ajustes">⚙ Equipe e senhas</button>
+      <input type="file" id="arquivo" accept=".csv,text/csv" class="oculto">
+    </div>
+    <div class="filtros">
+      <input class="busca" id="fBusca" placeholder="Buscar equipamento, local, serviço, responsável..." value="${esc(f.busca)}">
+      <select id="fProjeto"><option value="">Todos os projetos</option>${projetos.map((p) => `<option ${p === f.projeto ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
+      <select id="fStatus">${[['', 'Todos os status'], ['PENDENTE', 'Pendente'], ['OK', 'OK'], ['NÃO FEITO', 'Não feito']].map(([v, n]) => `<option value="${v}" ${v === f.status ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <input type="date" id="fDe" value="${f.de}" title="De">
+      <input type="date" id="fAte" value="${f.ate}" title="Até">
+    </div>
+    <p class="dica" style="margin:-4px 0 10px">As datas filtram pela data de execução (ou pela data de criação, se ainda não foi feita). O CSV sai com os mesmos filtros.</p>
+    <div id="resultado"></div>`;
+
+  const desenhar = () => {
+    const itens = filtrarAdmin();
+    $('#resultado').innerHTML = !itens.length ? '<p class="vazio">Nenhuma demanda com esses filtros.</p>' : `
+      <table class="tabela-admin">
+        <thead><tr><th>PROJETO</th><th>DATA EXEC.</th><th>EQUIPAMENTO</th><th>LOCALIZAÇÃO</th><th>SERVIÇO</th><th>RESPONSÁVEL</th><th>ESTATUS</th><th>OBS:</th></tr></thead>
+        <tbody>${itens.map((d) => `
+          <tr class="clicavel" data-id="${d.id}">
+            <td>${esc(d.projeto)}</td>
+            <td>${d.dataExec ? dataBR(d.dataExec) : diasAberto(d)}</td>
+            <td>${esc(d.equipamento)}</td>
+            <td>${esc(d.localizacao)}</td>
+            <td>${esc(d.servico)}${d.extra ? ' <span class="dias">(lançado pela equipe)</span>' : ''}</td>
+            <td>${esc(d.responsavel)}</td>
+            <td>${selo(d.status)}</td>
+            <td>${esc(d.obs)}</td>
+          </tr>`).join('')}</tbody>
+      </table>
+      <div class="cards cards-admin">${itens.map((d) => `
+        <div class="card clicavel" data-id="${d.id}">
+          <div class="topo"><span class="equip">${esc(d.equipamento || '—')}</span>${selo(d.status)}</div>
+          <div class="info">${esc(d.projeto)} · ${esc(d.localizacao)}</div>
+          <div class="serv">${esc(d.servico)}</div>
+          <div class="info">${d.responsavel ? esc(d.responsavel) + ' · ' : ''}${d.dataExec ? dataBR(d.dataExec) : diasAberto(d)}${d.obs ? '<br>Obs.: ' + esc(d.obs) : ''}</div>
+        </div>`).join('')}</div>
+      <p class="dica">${itens.length} ${itens.length === 1 ? 'demanda' : 'demandas'}</p>`;
+    document.querySelectorAll('[data-id]').forEach((el) => (el.onclick = () => abrirDemandaAdmin(el.dataset.id)));
+  };
+  desenhar();
+
+  const ligar = (sel, campo, ev = 'change') => ($(sel)[`on${ev}`] = (e) => { f[campo] = e.target.value; if (campo === 'status') telaAdmin(); else desenhar(); });
+  ligar('#fBusca', 'busca', 'input'); ligar('#fProjeto', 'projeto'); ligar('#fStatus', 'status'); ligar('#fDe', 'de'); ligar('#fAte', 'ate');
+  document.querySelectorAll('.resumo .num').forEach((b) => (b.onclick = () => { f.status = b.dataset.s; telaAdmin(); }));
+  $('#nova').onclick = () => abrirDemandaAdmin(null);
+  $('#ajustes').onclick = abrirAjustes;
+  $('#mes').onclick = () => {
+    const h = estado.hoje; f.status = 'OK'; f.de = h.slice(0, 8) + '01'; f.ate = h; telaAdmin();
+  };
+  $('#baixar').onclick = () => {
+    const p = new URLSearchParams({ status: f.status, projeto: f.projeto, de: f.de, ate: f.ate, busca: f.busca });
+    window.location.href = '/api/csv?' + p.toString();
+  };
+  $('#importar').onclick = () => $('#arquivo').click();
+  $('#arquivo').onchange = importarCSV;
+}
+
+function abrirDemandaAdmin(id) {
+  const d = id ? estado.demandas.find((x) => x.id === id) : { projeto: estado.filtro.projeto || '', status: 'PENDENTE' };
+  const novo = !id;
+  abrirJanela({
+    titulo: novo ? 'Nova demanda' : 'Editar demanda',
+    campos: `
+      <label>Projeto</label><input name="projeto" list="listaProjetosAdm" value="${esc(d.projeto)}" maxlength="80" placeholder="Ex.: DNIT PR 090.2024">
+      <div class="linha">
+        <div><label>Equipamento</label><input name="equipamento" value="${esc(d.equipamento)}" maxlength="60" placeholder="Ex.: PRB24100072PC1"></div>
+        <div><label>Status</label><select name="status">${['PENDENTE', 'OK', 'NÃO FEITO'].map((s) => `<option ${s === d.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+      </div>
+      <label>Localização</label><input name="localizacao" value="${esc(d.localizacao)}" maxlength="200" placeholder="Ex.: BR 272 KM 434,290 - GOIOERÊ - PR">
+      <label>Serviço</label><textarea name="servico" maxlength="500" required>${esc(d.servico)}</textarea>
+      <label>Responsável</label>${chipsMembros(d.responsavel || '')}
+      <div class="linha">
+        <div><label>Data de execução</label><input type="date" name="dataExec" value="${d.dataExec || ''}"></div>
+        <div></div>
+      </div>
+      <label>Observação</label><textarea name="obs" maxlength="500">${esc(d.obs)}</textarea>
+      ${novo ? '' : `<div class="historico">Criada em ${dataBR(d.criadoEm)} por ${esc(d.criadoPor)}${d.extra ? ' (lançada pela equipe)' : ''} · última alteração em ${new Date(d.atualizadoEm).toLocaleString('pt-BR')} por ${esc(d.atualizadoPor)}</div>`}
+      <datalist id="listaProjetosAdm">${(estado.config.projetos || []).map((p) => `<option value="${esc(p)}">`).join('')}</datalist>`,
+    botoes: `${novo ? '' : '<button type="button" class="botao vermelho pequeno" id="excluir" style="margin-right:auto">Excluir</button>'}
+      <button type="button" class="botao secundario" data-fechar>Cancelar</button><button class="botao" id="salvar">Salvar</button>`,
+    aoAbrir: () => {
+      const ex = $('#excluir');
+      if (ex) ex.onclick = async () => {
+        if (!confirm('Excluir esta demanda? Não dá para desfazer.')) return;
+        await api('/api/demandas?id=' + d.id, { method: 'DELETE' });
+        $('#janela').close(); aviso('Demanda excluída.'); await carregarDemandas(); telaAdmin();
+      };
+    },
+    aoSalvar: async (f) => {
+      const dados = {
+        projeto: f.get('projeto'), equipamento: f.get('equipamento'), localizacao: f.get('localizacao'),
+        servico: f.get('servico'), responsavel: responsavelDe(f), status: f.get('status'),
+        dataExec: f.get('dataExec'), obs: f.get('obs'),
+      };
+      if (novo) await api('/api/demandas', { method: 'POST', body: JSON.stringify(dados) });
+      else await api('/api/demandas', { method: 'PATCH', body: JSON.stringify({ id: d.id, ...dados }) });
+      aviso(novo ? 'Demanda criada.' : 'Alterações salvas.');
+    },
+  });
+}
+
+function abrirAjustes() {
+  const c = estado.config;
+  abrirJanela({
+    titulo: 'Equipe e senhas',
+    campos: `
+      <label>Membros da equipe (um por linha)</label>
+      <textarea name="membros" style="min-height:110px" placeholder="VILMAR&#10;KENJI&#10;EMANOEL">${esc((c.membros || []).join('\n'))}</textarea>
+      <label>Projetos (um por linha)</label>
+      <textarea name="projetos" placeholder="DNIT PR 090.2024">${esc((c.projetos || []).join('\n'))}</textarea>
+      <label>${c.equipeConfigurada ? 'Trocar a senha da equipe' : 'Criar a senha da equipe'}</label>
+      <input type="password" name="senhaEquipe" minlength="4" autocomplete="new-password" placeholder="${c.equipeConfigurada ? 'Deixe em branco para manter' : 'Senha que a equipe vai usar'}">
+      <p class="dica">Ao trocar a senha da equipe, todos precisam entrar de novo.</p>
+      <label>Trocar a senha do administrador</label>
+      <input type="password" name="senhaAdmin" minlength="6" autocomplete="new-password" placeholder="Deixe em branco para manter">`,
+    botoes: `<button type="button" class="botao secundario" data-fechar>Cancelar</button><button class="botao" id="salvar">Salvar</button>`,
+    aoSalvar: async (f) => {
+      const linhas = (v) => String(v || '').split('\n').map((s) => s.trim()).filter(Boolean);
+      const r = await api('/api/config', { method: 'POST', body: JSON.stringify({
+        membros: linhas(f.get('membros')).map((s) => s.toUpperCase()), projetos: linhas(f.get('projetos')),
+        senhaEquipe: f.get('senhaEquipe') || undefined, senhaAdmin: f.get('senhaAdmin') || undefined,
+      }) });
+      estado.config = r.config; aviso('Configurações salvas.');
+    },
+  });
+}
+
+// importa uma planilha no mesmo formato do CSV (útil para trazer o que já existe)
+function lerCSV(texto) {
+  texto = texto.replace(/^\uFEFF/, '');
+  const sep = (texto.split('\n')[0].match(/;/g) || []).length >= (texto.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+  const linhas = []; let campo = '', linha = [], aspas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (aspas) { if (c === '"' && texto[i + 1] === '"') { campo += '"'; i++; } else if (c === '"') aspas = false; else campo += c; }
+    else if (c === '"') aspas = true;
+    else if (c === sep) { linha.push(campo); campo = ''; }
+    else if (c === '\n') { linha.push(campo.replace(/\r$/, '')); linhas.push(linha); linha = []; campo = ''; }
+    else campo += c;
+  }
+  if (campo || linha.length) { linha.push(campo); linhas.push(linha); }
+  return linhas.filter((l) => l.some((x) => x.trim()));
+}
+
+async function importarCSV(e) {
+  const arquivo = e.target.files[0]; e.target.value = '';
+  if (!arquivo) return;
+  const linhas = lerCSV(await arquivo.text());
+  const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
+  const cab = linhas.shift().map(norm);
+  const col = (...nomes) => cab.findIndex((c) => nomes.includes(c));
+  const ix = { projeto: col('PROJETO'), data: col('DATAEXEC', 'DATA'), equipamento: col('EQUIPAMENTO'), localizacao: col('LOCALIZACAO'),
+    servico: col('SERVICO'), responsavel: col('RESPONSAVEL'), status: col('ESTATUS', 'STATUS'), obs: col('OBS') };
+  if (ix.servico < 0) return alert('Não achei a coluna SERVIÇO. O arquivo precisa ter o mesmo cabeçalho da planilha.');
+  const pegar = (l, i) => (i >= 0 ? (l[i] || '').trim() : '');
+  const itens = linhas.map((l) => {
+    const data = pegar(l, ix.data).match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+    const iso = data ? `${data[3].length === 2 ? '20' + data[3] : data[3]}-${data[2].padStart(2, '0')}-${data[1].padStart(2, '0')}` : '';
+    const st = norm(pegar(l, ix.status));
+    const status = st === 'OK' ? 'OK' : st.startsWith('NAO') ? 'NÃO FEITO' : 'PENDENTE';
+    return { projeto: pegar(l, ix.projeto), dataExec: iso, criadoEm: iso, equipamento: pegar(l, ix.equipamento), localizacao: pegar(l, ix.localizacao),
+      servico: pegar(l, ix.servico), responsavel: pegar(l, ix.responsavel), status, obs: pegar(l, ix.obs) };
+  }).filter((i) => i.servico && (i.equipamento || i.localizacao));
+  if (!itens.length) return alert('Nenhuma linha válida encontrada.');
+  if (!confirm(`Importar ${itens.length} linhas?`)) return;
+  try {
+    await api('/api/demandas', { method: 'POST', body: JSON.stringify({ itens }) });
+    aviso(`${itens.length} linhas importadas.`); await carregarDemandas(); telaAdmin();
+  } catch (err) { alert(err.message); }
+}
+
+// ---------------- janela genérica ----------------
+
+function abrirJanela({ titulo, campos, botoes, aoAbrir, aoSalvar }) {
+  const j = $('#janela');
+  $('#janelaTitulo').textContent = titulo;
+  $('#janelaCampos').innerHTML = campos;
+  $('#janelaRodape').innerHTML = botoes;
+  $('#janelaMsg').textContent = '';
+  j.querySelectorAll('[data-fechar]').forEach((b) => (b.onclick = () => j.close()));
+  const extra = aoAbrir ? aoAbrir() : undefined;
+  $('#formJanela').onsubmit = async (e) => {
+    e.preventDefault();
+    const botao = $('#salvar'); botao.disabled = true;
+    try {
+      await aoSalvar(new FormData(e.target), extra);
+      j.close();
+      await carregarDemandas();
+      estado.sessao.perfil === 'admin' ? telaAdmin() : telaEquipe();
+    } catch (err) { $('#janelaMsg').textContent = err.message; botao.disabled = false; }
+  };
+  j.showModal();
+}
+
+// atualiza sozinho a cada minuto, se nenhuma janela estiver aberta
+setInterval(async () => {
+  if (!estado.sessao || $('#janela').open || document.hidden || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+  try { await carregarDemandas(); estado.sessao.perfil === 'admin' ? telaAdmin() : telaEquipe(); } catch {}
+}, 60000);
+
+iniciar();
+</script>
+</body>
+</html>
